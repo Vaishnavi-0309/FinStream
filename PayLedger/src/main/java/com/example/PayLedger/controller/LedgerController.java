@@ -1,8 +1,8 @@
 package com.example.PayLedger.controller;
 
 
-import com.Transaction.Debit_Credit.dto.TransactionDetailsDto;
-import com.Transaction.Debit_Credit.service.LedgerService;
+import com.example.PayLedger.dto.TransactionDetailsDto;
+import com.example.PayLedger.service.interf.LedgerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

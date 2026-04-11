@@ -1,8 +1,8 @@
 package com.example.PayLedger.config;
 
 
-import com.Transaction.Debit_Credit.service.impl.JwtService;
-import com.Transaction.Debit_Credit.service.impl.MyUserDetailsService;
+import com.example.PayLedger.service.JwtService;
+import com.example.PayLedger.service.MyUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

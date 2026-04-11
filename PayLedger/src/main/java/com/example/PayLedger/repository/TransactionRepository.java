@@ -15,7 +15,7 @@ public interface TransactionRepository extends JpaRepository<Ledger,Long> {
 
     List<Ledger> findByAccount(Account account);
 
-    @Query("SELECT new com.Transaction.Debit_Credit.dto.TransactionDetailsDto(c.accountHolderName, l.transactionType," +
+    @Query("SELECT new com.example.PayLedger.dto.TransactionDetailsDto(c.accountHolderName, l.transactionType," +
             "l.amount, l.transactionDate)" +
             "FROM Ledger l" +
             " JOIN l.counterpart c" +

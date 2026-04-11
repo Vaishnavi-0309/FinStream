@@ -1,20 +1,14 @@
 package com.example.PayLedger.controller;
-
-
-
-
-import com.Transaction.Debit_Credit.dto.*;
-import com.Transaction.Debit_Credit.model.BankResponse;
-import com.Transaction.Debit_Credit.model.User;
-import com.Transaction.Debit_Credit.service.UserService;
+import com.example.PayLedger.dto.*;
+import com.example.PayLedger.model.BankResponse;
+import com.example.PayLedger.model.User;
+import com.example.PayLedger.service.interf.UserService;
 import com.example.PayLedger.dto.EmailDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+
 
 @RestController
 @RequestMapping("user")

@@ -1,16 +1,16 @@
 package com.example.PayLedger.service;
 
 
-import com.Transaction.Debit_Credit.Utils.AccountUtils;
-import com.Transaction.Debit_Credit.dto.*;
-import com.Transaction.Debit_Credit.model.Account;
-import com.Transaction.Debit_Credit.model.BankResponse;
-import com.Transaction.Debit_Credit.model.User;
-import com.Transaction.Debit_Credit.repository.AccountRepository;
-import com.Transaction.Debit_Credit.repository.TransactionRepository;
-import com.Transaction.Debit_Credit.repository.UserRepository;
-import com.Transaction.Debit_Credit.service.*;
-import com.example.PayLedger.service.interf.UserService;
+import com.example.PayLedger.Utils.AccountUtils;
+import com.example.PayLedger.dto.*;
+import com.example.PayLedger.model.Account;
+import com.example.PayLedger.model.BankResponse;
+import com.example.PayLedger.model.User;
+import com.example.PayLedger.repository.AccountRepository;
+import com.example.PayLedger.repository.TransactionRepository;
+import com.example.PayLedger.repository.UserRepository;
+import com.example.PayLedger.service.*;
+import com.example.PayLedger.service.interf.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
