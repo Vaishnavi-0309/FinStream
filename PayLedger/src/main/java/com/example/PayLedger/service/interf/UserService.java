@@ -2,9 +2,9 @@ package com.example.PayLedger.service.interf;
 
 
 
-import com.Transaction.Debit_Credit.dto.*;
-import com.Transaction.Debit_Credit.model.BankResponse;
-import com.Transaction.Debit_Credit.model.User;
+import com.example.PayLedger.dto.*;
+import com.example.PayLedger.model.BankResponse;
+import com.example.PayLedger.model.User;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;

@@ -1,13 +1,13 @@
 package com.example.PayLedger.service;
 
 
-import com.Transaction.Debit_Credit.dto.CreditDebitRequest;
-import com.Transaction.Debit_Credit.dto.EmailDetails;
-import com.Transaction.Debit_Credit.dto.LoginDto;
-import com.Transaction.Debit_Credit.dto.TransferDto;
-import com.Transaction.Debit_Credit.model.BankResponse;
-import com.Transaction.Debit_Credit.model.User;
-import com.Transaction.Debit_Credit.service.EmailService;
+import com.example.PayLedger.dto.CreditDebitRequest;
+import com.example.PayLedger.dto.EmailDetails;
+import com.example.PayLedger.dto.LoginDto;
+import com.example.PayLedger.dto.TransferDto;
+import com.example.PayLedger.model.BankResponse;
+import com.example.PayLedger.model.User;
+import com.example.PayLedger.service.interf.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;

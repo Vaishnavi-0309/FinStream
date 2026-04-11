@@ -1,10 +1,10 @@
 package com.example.PayLedger.service;
 
 
-import com.Transaction.Debit_Credit.dto.AccountDto;
-import com.Transaction.Debit_Credit.model.Account;
-import com.Transaction.Debit_Credit.repository.AccountRepository;
-import com.Transaction.Debit_Credit.service.AccountService;
+import com.example.PayLedger.dto.AccountDto;
+import com.example.PayLedger.model.Account;
+import com.example.PayLedger.repository.AccountRepository;
+import com.example.PayLedger.service.interf.AccountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
