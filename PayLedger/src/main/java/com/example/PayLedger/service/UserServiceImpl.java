@@ -76,7 +76,6 @@ public class UserServiceImpl implements UserService {
                     .build();
 
         }
-
         User newUser = User.builder()
                 .firstName(registerUserDto.getFirstName())
                 .lastName(registerUserDto.getLastName())
