@@ -1,7 +1,7 @@
 package com.example.PayLedger.service.interf;
 
 import com.example.PayLedger.dto.TransactionDetailsDto;
-import com.example.PayLedger.model.Account;
+import com.example.PayLedger.entity.Account;
 
 import java.time.LocalDateTime;
 import java.util.List;

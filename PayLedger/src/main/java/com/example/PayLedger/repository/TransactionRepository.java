@@ -1,8 +1,8 @@
 package com.example.PayLedger.repository;
 
 import com.example.PayLedger.dto.TransactionDetailsDto;
-import com.example.PayLedger.model.Account;
-import com.example.PayLedger.model.Ledger;
+import com.example.PayLedger.entity.Account;
+import com.example.PayLedger.entity.Ledger;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

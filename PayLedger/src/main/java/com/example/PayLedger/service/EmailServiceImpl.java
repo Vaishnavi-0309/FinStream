@@ -1,17 +1,12 @@
 package com.example.PayLedger.service;
 
 
-import com.example.PayLedger.dto.CreditDebitRequest;
-import com.example.PayLedger.dto.EmailDetails;
-import com.example.PayLedger.dto.LoginDto;
-import com.example.PayLedger.dto.TransferDto;
-import com.example.PayLedger.model.BankResponse;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.dto.*;
+import com.example.PayLedger.entity.User;
 import com.example.PayLedger.service.interf.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Service;
 
 
@@ -151,5 +146,24 @@ public class EmailServiceImpl implements EmailService {
 
                 .build();
         sendEmailAlert(emailDetails2);
+    }
+
+    @Async
+    public void sendFraudAlertEmail(FraudAlertEvent event)
+    {
+        EmailDetails emailDetails = EmailDetails.builder()
+                .recipient(event.getEmail())
+                .subject("🚨 TRANSACTION BLOCKED - Fraud Alert")
+                .messageBody("Dear Customer,\n\n" +
+                        "A transaction on your account has been blocked due to suspicious activity.\n\n" +
+                        "Account Number: " + event.getAccountNumber() + "\n" +
+                        "Transaction Type: " + event.getTransactionType() + "\n" +
+                        "Amount: Rs." + event.getAmount() + "\n" +
+                        "Reason: " + event.getReason() + "\n" +
+                        "Time: " + event.getDetectedAt() + "\n\n" +
+                        "If this was you, please contact support immediately.\n\n" +
+                        "PayLedger Security Team")
+                .build();
+        sendEmailAlert(emailDetails);
     }
 }

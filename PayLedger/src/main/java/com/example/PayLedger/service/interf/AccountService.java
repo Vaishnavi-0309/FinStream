@@ -1,11 +1,7 @@
 package com.example.PayLedger.service.interf;
 
 import com.example.PayLedger.dto.AccountDto;
-import com.example.PayLedger.model.Account;
-
-
-import com.example.PayLedger.dto.AccountDto;
-import com.example.PayLedger.model.Account;
+import com.example.PayLedger.entity.Account;
 
 
 public interface AccountService {

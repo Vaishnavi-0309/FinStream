@@ -2,13 +2,11 @@ package com.example.PayLedger.service;
 
 
 import com.example.PayLedger.dto.AccountDto;
-import com.example.PayLedger.model.Account;
+import com.example.PayLedger.entity.Account;
 import com.example.PayLedger.repository.AccountRepository;
 import com.example.PayLedger.service.interf.AccountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Service
 public class AccountServiceImpl implements AccountService {

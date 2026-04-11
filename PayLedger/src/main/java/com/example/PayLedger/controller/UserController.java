@@ -1,7 +1,8 @@
 package com.example.PayLedger.controller;
 import com.example.PayLedger.dto.*;
-import com.example.PayLedger.model.BankResponse;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.entity.BankResponse;
+import com.example.PayLedger.entity.User;
+import com.example.PayLedger.service.interf.FundTransferInterface;
 import com.example.PayLedger.service.interf.UserService;
 import com.example.PayLedger.dto.EmailDto;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,9 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private FundTransferInterface fundTransferInterface;
 
     // create an account for new users
     @PostMapping("createAccount")
@@ -57,13 +61,13 @@ public class UserController {
     // credit account
     @PostMapping("credit")
     public BankResponse creditAmount(@RequestBody CreditDebitRequest request){
-        return userService.creditAmount(request);
+        return fundTransferInterface.creditAmount(request);
     }
 
     // debit account
     @PostMapping("debit")
     public BankResponse debitAmount(@RequestBody CreditDebitRequest request){
-        return userService.debitAmount(request);
+        return fundTransferInterface.debitAmount(request);
     }
 
     //     get all accounts
@@ -105,7 +109,7 @@ public class UserController {
     // transfer from one account to another account
     @PostMapping("transfer")
     public BankResponse transfer(@RequestBody TransferDto transferDto){
-        return  userService.transfer(transferDto);
+        return  fundTransferInterface.transfer(transferDto);
     }
 
     @PostMapping("payment")
