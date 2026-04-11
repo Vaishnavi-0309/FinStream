@@ -2,7 +2,7 @@ package com.example.PayLedger.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.entity.User;
 
 
 @Repository

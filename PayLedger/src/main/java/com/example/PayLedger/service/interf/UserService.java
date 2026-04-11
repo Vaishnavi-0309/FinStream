@@ -3,8 +3,8 @@ package com.example.PayLedger.service.interf;
 
 
 import com.example.PayLedger.dto.*;
-import com.example.PayLedger.model.BankResponse;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.entity.BankResponse;
+import com.example.PayLedger.entity.User;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
@@ -22,9 +22,6 @@ public interface UserService {
 
     Double balanceCheck(EnquiryRequest enquiryRequest);
     String nameEnquiry(EnquiryRequest enquiryRequest);
-    BankResponse creditAmount(CreditDebitRequest request);
-    BankResponse debitAmount(CreditDebitRequest request);
-    BankResponse transfer(TransferDto transferDto);
     List<User> getAllUsers();
     void deleteAccount(String accountNumber);
     ResponseEntity<String> updateUser(UpdateUser updateUser);

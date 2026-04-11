@@ -3,13 +3,12 @@ package com.example.PayLedger.service;
 
 import com.example.PayLedger.Utils.AccountUtils;
 import com.example.PayLedger.dto.*;
-import com.example.PayLedger.model.Account;
-import com.example.PayLedger.model.BankResponse;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.entity.Account;
+import com.example.PayLedger.entity.BankResponse;
+import com.example.PayLedger.entity.User;
 import com.example.PayLedger.repository.AccountRepository;
 import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
-import com.example.PayLedger.service.*;
 import com.example.PayLedger.service.interf.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -105,19 +104,6 @@ public class UserServiceImpl implements UserService {
 
         accountRepository.save(account);
 
-
-
-        //Email Alert
-//        EmailDetails emailDetails=EmailDetails.builder()
-//                .recipient(savedUser.getEmail())
-//                .subject("ACCOUNT CREATION")
-//                .messageBody("Congratulations! Your Account has been successfully created.\nYour " +
-//                        "Account Details: \n" +
-//                        "Account Name: "+savedUser.getFirstName()+" "+savedUser.getLastName()+" "+"\nAccount Number: "+savedUser.getAccountNumber())
-//
-//                .build();
-//        emailService.sendEmailAlert(emailDetails);
-
         emailService.registerEmail(savedUser);
 
         return BankResponse.builder()
@@ -129,9 +115,6 @@ public class UserServiceImpl implements UserService {
                         .balance(savedUser.getAccountBalance())
                         .build())
                 .build();
-
-
-
     }
 
     public ResponseEntity<?> login(LoginDto user)
@@ -311,245 +294,6 @@ public class UserServiceImpl implements UserService {
         User foundUser=userRepository.findByAccountNumber(request.getAccountNumber());
         return foundUser.getFirstName()+" "+foundUser.getLastName();
     }
-
-
-    // credit amount
-    @Override
-    public BankResponse creditAmount(CreditDebitRequest request) {
-        boolean isAccountExists=userRepository.existsByAccountNumber(request.getAccountNumber());
-
-        if(!isAccountExists){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_DOESNOT_EXISTS_CODE)
-                    .responseMessage(AccountUtils.ACCOUNT_DOESNOT_EXISTS_MESSAGE)
-                    .accountDto(null)
-                    .build();
-        }
-
-        //update user repo
-        User userToCredit= userRepository.findByAccountNumber(request.getAccountNumber());
-        userToCredit.setAccountBalance(userToCredit.getAccountBalance() + request.getAmount());
-        userRepository.save(userToCredit);
-
-        //update account repo
-        accountService.updateAccount(request.getAccountNumber(), userToCredit.getAccountBalance()
-                + request.getAmount());
-
-        // record transaction
-        Account account=accountRepository.findByAccountNumber(request.getAccountNumber())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        +request.getAccountNumber()));
-
-        ledgerService.recordTransaction(account,"Deposit", request.getAmount(),
-                LocalDateTime.now(),account);
-
-        //Email Alert
-//        EmailDetails emailDetails=EmailDetails.builder()
-//                .recipient(userToCredit.getEmail())
-//                .subject("ACCOUNT CREDITED")
-//                .messageBody("Your Account has been credited with Rs."+request.getAmount()+".\nYour Account Details: \n" +
-//                        "Account Name: "+userToCredit.getFirstName()+" "+userToCredit.getLastName()+" "+"\nAccount Number: "+userToCredit.getAccountNumber()+
-//                        "\nBalance Amount: "+userToCredit.getAccountBalance())
-//
-//                .build();
-//        emailService.sendEmailAlert(emailDetails);
-
-        emailService.creditEmail(userToCredit, request);
-
-        return BankResponse.builder()
-                .responseCode(AccountUtils.ACCOUNT_CREDITED_SUCCESS_CODE)
-                .responseMessage(AccountUtils.ACCOUNT_CREDITED_MESSAGE)
-                .accountDto(AccountDto.builder()
-                        .accountHolderName(userToCredit.getFirstName()+" "+userToCredit.getLastName())
-                        .accountNumber(userToCredit.getAccountNumber())
-                        .balance(userToCredit.getAccountBalance())
-                        .build())
-                .build();
-    }
-
-
-    // debit amount
-    @Override
-    public BankResponse debitAmount(CreditDebitRequest request) {
-        boolean isAccountExists=userRepository.existsByAccountNumber(request.getAccountNumber());
-        if(!isAccountExists){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_DOESNOT_EXISTS_CODE)
-                    .responseMessage(AccountUtils.ACCOUNT_DOESNOT_EXISTS_MESSAGE)
-                    .accountDto(null)
-                    .build();
-
-        }
-        User userToDebit= userRepository.findByAccountNumber(request.getAccountNumber());
-        if(userToDebit.getAccountBalance()< request.getAmount()){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_INSUFFICIENT_BALANCE_CODE)
-                    .responseMessage(AccountUtils.ACCOUNT_INSUFFICIENT_BALANCE_MESSAGE)
-                    .accountDto(null)
-                    .build();
-
-        }
-
-        // update user repo
-        userToDebit.setAccountBalance(userToDebit.getAccountBalance() - request.getAmount());
-        userRepository.save(userToDebit);
-
-        //update account repo
-        accountService.updateAccount(request.getAccountNumber(),
-                userToDebit.getAccountBalance() - request.getAmount());
-
-        //record transaction
-        Account account=accountRepository.findByAccountNumber(request.getAccountNumber())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        +request.getAccountNumber()));
-
-        ledgerService.recordTransaction(account,"Withdrawn", request.getAmount(),
-                LocalDateTime.now(),account);
-
-
-
-        //Email Alert
-//        EmailDetails emailDetails=EmailDetails.builder()
-//                .recipient(userToDebit.getEmail())
-//                .subject("ACCOUNT DEBITED")
-//                .messageBody("Your Account has been debited with Rs."+request.getAmount()+".\nYour Account Details: \n" +
-//                        "Account Name: "+userToDebit.getFirstName()+" "+userToDebit.getLastName()+" "+"\nAccount Number: "+userToDebit.getAccountNumber()+
-//                        "\nBalance Amount: "+userToDebit.getAccountBalance())
-//
-//                .build();
-//        emailService.sendEmailAlert(emailDetails);
-
-        emailService.debitAmount(userToDebit, request);
-
-        return BankResponse.builder()
-                .responseCode(AccountUtils.ACCOUNT_DEBIT_CODE)
-                .responseMessage(AccountUtils.ACCOUNT_DEBITED_MESSAGE)
-                .accountDto(AccountDto.builder()
-                        .accountHolderName(userToDebit.getFirstName()+" "+userToDebit.getLastName())
-                        .accountNumber(userToDebit.getAccountNumber())
-                        .balance(userToDebit.getAccountBalance())
-                        .build())
-                .build();
-    }
-
-
-
-    // transfer from one account to another
-    public BankResponse transfer(TransferDto transferData){
-        boolean isAccountExists1=userRepository.existsByAccountNumber(transferData.getTransfer_from());
-        if(!isAccountExists1){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_DOESNOT_EXISTS_CODE)
-                    .responseMessage("Sender "+AccountUtils.ACCOUNT_DOESNOT_EXISTS_MESSAGE)
-                    .accountDto(null)
-                    .build();
-
-        }
-
-
-        boolean isAccountExists2=userRepository.existsByAccountNumber(transferData.getTransfer_to());
-        if(!isAccountExists2){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_DOESNOT_EXISTS_CODE)
-                    .responseMessage("Recipient "+AccountUtils.ACCOUNT_DOESNOT_EXISTS_MESSAGE)
-                    .accountDto(null)
-                    .build();
-
-        }
-        User fromUser= userRepository.findByAccountNumber(transferData.getTransfer_from());
-        User toUser= userRepository.findByAccountNumber(transferData.getTransfer_to());
-
-        if(fromUser.getAccountBalance()< transferData.getAmountToTransfer()){
-            return BankResponse.builder()
-                    .responseCode(AccountUtils.ACCOUNT_INSUFFICIENT_BALANCE_CODE)
-                    .responseMessage(AccountUtils.ACCOUNT_INSUFFICIENT_BALANCE_MESSAGE)
-                    .accountDto(null)
-                    .build();
-        }
-
-        //adding amount
-        toUser.setAccountBalance(toUser.getAccountBalance()+
-                transferData.getAmountToTransfer());
-
-        //deducting amount
-        fromUser.setAccountBalance(fromUser.getAccountBalance()-
-                transferData.getAmountToTransfer());
-
-
-
-        // save to repository
-        userRepository.save(fromUser);
-        userRepository.save(toUser);
-
-
-        /** for debit **/
-        // to update account table
-        Account account1=accountRepository.findByAccountNumber(transferData.getTransfer_from())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        + transferData.getTransfer_from()));
-        // to update account table
-        Account account2=accountRepository.findByAccountNumber(transferData.getTransfer_to())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        + transferData.getTransfer_to()));
-
-        account1.setBalance(account1.getBalance()- transferData.getAmountToTransfer());
-        // to record transaction
-        ledgerService.recordTransaction(account2,"Debit",transferData.getAmountToTransfer()
-                ,LocalDateTime.now(),account1);
-
-
-        /** for credit **/
-        // to update account table
-//        Account account2=accountRepository.findByAccountNumber(transferData.getTransfer_to())
-//                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-//                        + transferData.getTransfer_to()));
-
-        account2.setBalance(account2.getBalance()+ transferData.getAmountToTransfer());
-        // to record transaction
-        ledgerService.recordTransaction(account1,"Credit",transferData.getAmountToTransfer()
-                ,LocalDateTime.now(),account2);
-
-        //Email Alert to from_user
-//        EmailDetails emailDetails1=EmailDetails.builder()
-//                .recipient(fromUser.getEmail())
-//                .subject("ACCOUNT DEBITED")
-//                .messageBody("You have transferred an amount of Rs."+transferData.getAmountToTransfer()+"." +
-//                        "to"+toUser.getFirstName()+" "+toUser.getLastName()+" "+"\nYour Account Details: \n" +
-//                        "Account Name: "+fromUser.getFirstName()+" "+fromUser.getLastName()+" "+"\nAccount Number: "+fromUser.getAccountNumber()+
-//                        "\nBalance Amount: "+fromUser.getAccountBalance())
-//                .build();
-//        emailService.sendEmailAlert(emailDetails1);
-
-        //Email Alert to to_user
-//        EmailDetails emailDetails2=EmailDetails.builder()
-//                .recipient(toUser.getEmail())
-//                .subject("ACCOUNT CREDITED")
-//                .messageBody("Your Account has been credited with Rs."+transferData.getAmountToTransfer()+". by "+
-//                        fromUser.getFirstName()+" "+fromUser.getLastName()+" "+
-//                        "\nYour Account Details: \n" +
-//                        "Account Name: "+toUser.getFirstName()+" "+toUser.getLastName()+" "+"\nAccount Number: "+toUser.getAccountNumber()+
-//                        "\nBalance Amount: "+toUser.getAccountBalance())
-//
-//                .build();
-//        emailService.sendEmailAlert(emailDetails2);
-
-        emailService.transferEmail(fromUser, toUser, transferData);
-
-        return BankResponse.builder()
-                .responseCode(AccountUtils.ACCOUNT_TRANSFER_CODE)
-                .responseMessage(AccountUtils.ACCOUNT_TRAN_MESSAGE)
-                .accountDto(AccountDto.builder()
-                        .accountHolderName(fromUser.getFirstName()+" "+fromUser.getLastName())
-                        .accountNumber(fromUser.getAccountNumber())
-                        .balance(fromUser.getAccountBalance())
-                        .build())
-                .build();
-
-
-    }
-
-
-
     public List<User> getAllUsers(){
         List<User> listOfUsers =userRepository.findAll();
         return listOfUsers;

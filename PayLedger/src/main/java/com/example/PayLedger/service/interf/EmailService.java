@@ -1,11 +1,8 @@
 package com.example.PayLedger.service.interf;
 
 
-import com.example.PayLedger.dto.CreditDebitRequest;
-import com.example.PayLedger.dto.EmailDetails;
-import com.example.PayLedger.dto.LoginDto;
-import com.example.PayLedger.dto.TransferDto;
-import com.example.PayLedger.model.User;
+import com.example.PayLedger.dto.*;
+import com.example.PayLedger.entity.User;
 
 public interface EmailService {
 
@@ -17,4 +14,5 @@ public interface EmailService {
     void creditEmail(User userToCredit, CreditDebitRequest request);
     void debitAmount(User userToDebit, CreditDebitRequest request);
     void transferEmail(User fromUser, User toUser, TransferDto transferData);
+    void sendFraudAlertEmail(FraudAlertEvent event);
 }

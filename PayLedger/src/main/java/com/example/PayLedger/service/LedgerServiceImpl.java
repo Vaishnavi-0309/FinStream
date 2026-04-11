@@ -2,8 +2,8 @@ package com.example.PayLedger.service;
 
 
 import com.example.PayLedger.dto.TransactionDetailsDto;
-import com.example.PayLedger.model.Account;
-import com.example.PayLedger.model.Ledger;
+import com.example.PayLedger.entity.Account;
+import com.example.PayLedger.entity.Ledger;
 import com.example.PayLedger.repository.AccountRepository;
 import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;

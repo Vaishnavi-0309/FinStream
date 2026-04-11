@@ -2,8 +2,8 @@ package com.example.PayLedger.service;
 
 
 import com.example.PayLedger.service.interf.UserRepo;
-import com.example.PayLedger.model.User;
-import com.example.PayLedger.model.UserPrincipal;
+import com.example.PayLedger.entity.User;
+import com.example.PayLedger.entity.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
