@@ -2,9 +2,11 @@ package com.example.PayLedger.service;
 
 import com.example.PayLedger.dto.FraudAlertEvent;
 import com.example.PayLedger.entity.FraudAlert;
+import com.example.PayLedger.entity.Ledger;
 import com.example.PayLedger.entity.User;
 import com.example.PayLedger.exception.FraudException;
 import com.example.PayLedger.repository.FraudAlertRepository;
+import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
 import com.example.PayLedger.service.kafka.KafkaProducerService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,29 +37,40 @@ public class FraudDetectionService {
     @Autowired
     private UserRepository userRepository;
 
-    public void evaluate(String accountNumber,String transactionType,double amount){
-        String fraudReason=null;
+    @Autowired
+    TransactionRepository transactionRepository;
 
-        /*Case-1 : High-value transaction */
-        if(amount >= thresholdAmount){
-            fraudReason="Transaction amount ₹"+amount+" exceeds allowed limit of ₹"+thresholdAmount;
+    public void evaluate(String accountNumber, String transactionType, double amount) {
+        String fraudReason = null;
+
+        /* Case 1: High-value transaction */
+        if (amount >= thresholdAmount) {
+            fraudReason = "Transaction amount ₹" + amount +
+                    " exceeds allowed limit of ₹" + thresholdAmount;
         }
 
-        /*Case-2 : Velocity check - too many transactions in short window*/
-        if(fraudReason==null){
-            LocalDateTime windowStart=LocalDateTime.now()
+        /* Case 2: Velocity check - too many transactions in short window */
+        if (fraudReason == null) {
+            LocalDateTime windowStart = LocalDateTime.now()
                     .minusSeconds(velocityWindowSeconds);
-            List<FraudAlert> recentAlerts = fraudAlertRepository.findByAccountNumberAndDetectedAtAfter(accountNumber,windowStart);
 
-            if(recentAlerts.size()>=velocityMaxTransactions){
-                fraudReason= "Suspicious activity: " + recentAlerts.size() +
+            // ✅ Count ALL recent transactions (not just fraud alerts)
+            List<Ledger> recentTransactions = transactionRepository
+                    .findByAccountAccountNumberAndTransactionDateAfter(
+                            accountNumber, windowStart
+                    );
+
+            if (recentTransactions.size() >= velocityMaxTransactions) {
+                fraudReason = "Suspicious activity: " + recentTransactions.size() +
                         " flagged transactions in " + velocityWindowSeconds + " seconds";
             }
         }
 
-        if(fraudReason !=null){
-            /* Save alert to DB */
-            FraudAlert alert=FraudAlert.builder()
+        /* If fraud detected (either case), save + publish + throw */
+        if (fraudReason != null) {
+
+            // 1. Save alert to DB
+            FraudAlert alert = FraudAlert.builder()
                     .accountNumber(accountNumber)
                     .transactionType(transactionType)
                     .amount(amount)
@@ -66,22 +79,22 @@ public class FraudDetectionService {
                     .status("BLOCKED")
                     .build();
             fraudAlertRepository.save(alert);
+
+            // 2. Publish Kafka event (ONE TIME for both cases)
+            User user = userRepository.findByAccountNumber(accountNumber);
+            FraudAlertEvent event = FraudAlertEvent.builder()
+                    .accountNumber(accountNumber)
+                    .transactionType(transactionType)
+                    .amount(amount)
+                    .reason(fraudReason)
+                    .detectedAt(LocalDateTime.now())
+                    .email(user != null ? user.getEmail() : "unknown")
+                    .build();
+
+            kafkaProducerService.publishFraudAlert(event);  // Single publish point
+
+            // 3. Block the transaction
+            throw new FraudException(fraudReason);
         }
-
-        /* Publish Kafka event */
-        User user =userRepository.findByAccountNumber(accountNumber);
-        FraudAlertEvent event=FraudAlertEvent.builder()
-                .accountNumber(accountNumber)
-                .transactionType(transactionType)
-                .amount(amount)
-                .reason(fraudReason)
-                .detectedAt(LocalDateTime.now())
-                .email(user !=null ? user.getEmail() : "unknown")
-                .build();
-        kafkaProducerService.publishFraudAlert(event);
-
-        /* Block transaction */
-        throw new FraudException(fraudReason);
     }
-
 }
