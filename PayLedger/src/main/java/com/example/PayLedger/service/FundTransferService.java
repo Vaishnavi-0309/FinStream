@@ -235,6 +235,7 @@ public class FundTransferService implements FundTransferInterface {
             log.error("Credit failed for account: {}. Initiating compensation...",
                     transferData.getTransfer_to());
             compensateDebit(fromUser, account1, transferData.getAmountToTransfer(), account2);
+            emailService.transferFailEmail(fromUser, toUser, transferData);
             return BankResponse.builder()
                     .responseCode("500")
                     .responseMessage("Transfer failed. Debit reversed. Please try again.")
