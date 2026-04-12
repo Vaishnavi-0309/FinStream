@@ -10,7 +10,6 @@ import com.example.PayLedger.repository.AccountRepository;
 import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
 import com.example.PayLedger.service.interf.*;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +26,6 @@ import java.util.Map;
 import java.util.Random;
 
 @Service
-@Transactional
 public class UserServiceImpl implements UserService {
 
     private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);

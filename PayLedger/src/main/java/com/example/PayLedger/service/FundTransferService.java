@@ -12,6 +12,7 @@ import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
 import com.example.PayLedger.service.interf.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -167,20 +168,19 @@ public class FundTransferService implements FundTransferInterface {
 
 
     // transfer from one account to another
-    public BankResponse transfer(TransferDto transferData){
-        BankResponse cached=checkIdempotency(transferData.getIdempotencyKey());
-        if(cached!=null)
-            return cached;
-        boolean isAccountExists1=userRepository.existsByAccountNumber(transferData.getTransfer_from());
-        if(!isAccountExists1){
+    @Transactional
+    public BankResponse transfer(TransferDto transferData) {
+        BankResponse cached = checkIdempotency(transferData.getIdempotencyKey());
+        if (cached != null) return cached;
+
+        boolean isAccountExists1 = userRepository.existsByAccountNumber(transferData.getTransfer_from());
+        if (!isAccountExists1) {
             return BankResponse.builder()
                     .responseCode(AccountUtils.ACCOUNT_DOESNOT_EXISTS_CODE)
                     .responseMessage("Sender "+AccountUtils.ACCOUNT_DOESNOT_EXISTS_MESSAGE)
                     .accountDto(null)
                     .build();
-
         }
-
 
         boolean isAccountExists2=userRepository.existsByAccountNumber(transferData.getTransfer_to());
         if(!isAccountExists2){
@@ -203,67 +203,58 @@ public class FundTransferService implements FundTransferInterface {
         }
 
         // Fraud check
-        fraudDetectionService.evaluate(transferData.getTransfer_from(), "Transfer", transferData.getAmountToTransfer());
-
-        //adding amount
-        toUser.setAccountBalance(toUser.getAccountBalance()+
+        fraudDetectionService.evaluate(transferData.getTransfer_from(), "Transfer",
                 transferData.getAmountToTransfer());
 
-        //deducting amount
-        fromUser.setAccountBalance(fromUser.getAccountBalance()-
-                transferData.getAmountToTransfer());
+        Account account1 = accountRepository.findByAccountNumber(transferData.getTransfer_from())
+                .orElseThrow(() -> new RuntimeException("Sender account not found"));
+        Account account2 = accountRepository.findByAccountNumber(transferData.getTransfer_to())
+                .orElseThrow(() -> new RuntimeException("Receiver account not found"));
 
-
-
-        // save to repository
+        // Step 1 — Debit sender
+        fromUser.setAccountBalance(fromUser.getAccountBalance() - transferData.getAmountToTransfer());
         userRepository.save(fromUser);
-        userRepository.save(toUser);
+        account1.setBalance(account1.getBalance() - transferData.getAmountToTransfer());
+        accountRepository.save(account1);
+        ledgerService.recordTransaction(account2, "Debit", transferData.getAmountToTransfer(),
+                LocalDateTime.now(), account1);
+        log.info("Debit successful for account: {}", transferData.getTransfer_from());
+
+        // Step 2 — Credit receiver with compensation if it fails
+        try {
+            toUser.setAccountBalance(toUser.getAccountBalance() + transferData.getAmountToTransfer());
+            userRepository.save(toUser);
+            account2.setBalance(account2.getBalance() + transferData.getAmountToTransfer());
+            accountRepository.save(account2);
+            ledgerService.recordTransaction(account1, "Credit", transferData.getAmountToTransfer(),
+                    LocalDateTime.now(), account2);
+            log.info("Credit successful for account: {}", transferData.getTransfer_to());
 
 
-        /** for debit **/
-        // to update account table
-        Account account1=accountRepository.findByAccountNumber(transferData.getTransfer_from())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        + transferData.getTransfer_from()));
-        // to update account table
-        Account account2=accountRepository.findByAccountNumber(transferData.getTransfer_to())
-                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-                        + transferData.getTransfer_to()));
-
-        account1.setBalance(account1.getBalance()- transferData.getAmountToTransfer());
-        // to record transaction
-        ledgerService.recordTransaction(account2,"Debit",transferData.getAmountToTransfer()
-                ,LocalDateTime.now(),account1);
-
-
-        /** for credit **/
-        // to update account table
-//        Account account2=accountRepository.findByAccountNumber(transferData.getTransfer_to())
-//                .orElseThrow( ()-> new RuntimeException("Account not found with account number: "
-//                        + transferData.getTransfer_to()));
-
-        account2.setBalance(account2.getBalance()+ transferData.getAmountToTransfer());
-        // to record transaction
-        ledgerService.recordTransaction(account1,"Credit",transferData.getAmountToTransfer()
-                ,LocalDateTime.now(),account2);
+        } catch (Exception e) {
+            log.error("Credit failed for account: {}. Initiating compensation...",
+                    transferData.getTransfer_to());
+            compensateDebit(fromUser, account1, transferData.getAmountToTransfer(), account2);
+            return BankResponse.builder()
+                    .responseCode("500")
+                    .responseMessage("Transfer failed. Debit reversed. Please try again.")
+                    .accountDto(null).build();
+        }
 
         emailService.transferEmail(fromUser, toUser, transferData);
 
-        BankResponse response= BankResponse.builder()
+        BankResponse response = BankResponse.builder()
                 .responseCode(AccountUtils.ACCOUNT_TRANSFER_CODE)
-                .responseMessage(AccountUtils.ACCOUNT_TRAN_MESSAGE)
+                .responseMessage(AccountUtils.ACCOUNT_TRAN_MESSAGE + " "+toUser.getFirstName())
                 .accountDto(AccountDto.builder()
-                        .accountHolderName(fromUser.getFirstName()+" "+fromUser.getLastName())
+                        .accountHolderName(fromUser.getFirstName() + " " + fromUser.getLastName())
                         .accountNumber(fromUser.getAccountNumber())
                         .balance(fromUser.getAccountBalance())
                         .build())
                 .build();
 
-        /* save response in cache */
-        saveIdempotency(transferData.getIdempotencyKey(),response);
+        saveIdempotency(transferData.getIdempotencyKey(), response);
         return response;
-
-
     }
 
     private BankResponse checkIdempotency(String idempotencyKey){
@@ -288,6 +279,24 @@ public class FundTransferService implements FundTransferInterface {
             } catch (Exception e) {
                 log.error("Failed to cache idempotency response", e);
             }
+        }
+    }
+
+    private void compensateDebit(User fromUser, Account account1,double amount,Account account2){
+        try{
+            //Reverse sender balance
+            fromUser.setAccountBalance(fromUser.getAccountBalance()+amount);
+            userRepo.save(fromUser);
+            account1.setBalance(account1.getBalance()+amount);
+            accountRepository.save(account1);
+
+            // Record reversal in ledger - append only , never delete
+            ledgerService.recordTransaction(account2,"Reversal",amount,LocalDateTime.now(),account1);
+            log.info("Compensation successful. ₹{} reversed for account: {}",
+                    amount, account1.getAccountNumber());
+        }catch(Exception ex){
+            log.error("CRITICAL: Compensation failed for account: {}. Manual intervention required!",
+                    account1.getAccountNumber(), ex);
         }
     }
 }
