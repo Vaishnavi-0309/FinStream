@@ -9,6 +9,9 @@ import com.example.PayLedger.repository.FraudAlertRepository;
 import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
 import com.example.PayLedger.service.kafka.KafkaProducerService;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -18,6 +21,8 @@ import java.util.List;
 
 @Service
 public class FraudDetectionService {
+
+    private static final Logger log = LoggerFactory.getLogger(FraudDetectionService.class);
 
     @Value("${fraud.detection.threshold-amount}")
     private double thresholdAmount;
@@ -54,7 +59,7 @@ public class FraudDetectionService {
             LocalDateTime windowStart = LocalDateTime.now()
                     .minusSeconds(velocityWindowSeconds);
 
-            // ✅ Count ALL recent transactions (not just fraud alerts)
+            //  Count ALL recent transactions (not just fraud alerts)
             List<Ledger> recentTransactions = transactionRepository
                     .findByAccountAccountNumberAndTransactionDateAfter(
                             accountNumber, windowStart
@@ -91,10 +96,24 @@ public class FraudDetectionService {
                     .email(user != null ? user.getEmail() : "unknown")
                     .build();
 
-            kafkaProducerService.publishFraudAlert(event);  // Single publish point
+            publishFraudAlertWithCircuitBreaker(event);
 
             // 3. Block the transaction
             throw new FraudException(fraudReason);
         }
+    }
+
+    @CircuitBreaker(name = "kafkaFraudPublisher", fallbackMethod = "fraudAlertFallback")
+    public void publishFraudAlertWithCircuitBreaker(FraudAlertEvent event) {
+        kafkaProducerService.publishFraudAlert(event);
+    }
+
+    // Fallback — called when circuit is OPEN or Kafka call fails
+    public void fraudAlertFallback(FraudAlertEvent event, Throwable t) {
+        log.warn("Circuit breaker OPEN: Kafka unavailable. Fraud alert saved to DB only. " +
+                        "Account: {}, Reason: {}, Error: {}",
+                event.getAccountNumber(), event.getReason(), t.getMessage());
+        // Alert is already saved to DB above — transaction will still be blocked
+        // Kafka notification is skipped gracefully
     }
 }

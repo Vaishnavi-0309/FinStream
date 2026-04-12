@@ -63,8 +63,7 @@ public class FundTransferService implements FundTransferInterface {
         userRepository.save(userToCredit);
 
         //update account repo
-        accountService.updateAccount(request.getAccountNumber(), userToCredit.getAccountBalance()
-                + request.getAmount());
+        accountService.updateAccount(request.getAccountNumber(), userToCredit.getAccountBalance());
 
         // record transaction
         Account account=accountRepository.findByAccountNumber(request.getAccountNumber())
@@ -117,8 +116,7 @@ public class FundTransferService implements FundTransferInterface {
         userRepository.save(userToDebit);
 
         //update account repo
-        accountService.updateAccount(request.getAccountNumber(),
-                userToDebit.getAccountBalance() - request.getAmount());
+        accountService.updateAccount(request.getAccountNumber(),userToDebit.getAccountBalance());
 
         //record transaction
         Account account=accountRepository.findByAccountNumber(request.getAccountNumber())
