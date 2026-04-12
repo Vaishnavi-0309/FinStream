@@ -149,6 +149,18 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Async
+    public void transferFailEmail(User fromUser, User toUser, TransferDto transferData)
+    {
+        EmailDetails emailDetails1=EmailDetails.builder()
+                .recipient(fromUser.getEmail())
+                .subject("TRANSACTION FAILED")
+                .messageBody("Your transaction of amount Rs."+transferData.getAmountToTransfer()+"." +
+                        "to"+toUser.getFirstName()+" "+toUser.getLastName()+" "+"has been failed. We will refund you within 5 working days.")
+                .build();
+        sendEmailAlert(emailDetails1);
+    }
+
+    @Async
     public void sendFraudAlertEmail(FraudAlertEvent event)
     {
         EmailDetails emailDetails = EmailDetails.builder()

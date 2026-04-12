@@ -14,5 +14,6 @@ public interface EmailService {
     void creditEmail(User userToCredit, CreditDebitRequest request);
     void debitAmount(User userToDebit, CreditDebitRequest request);
     void transferEmail(User fromUser, User toUser, TransferDto transferData);
+    void transferFailEmail(User fromUser, User toUser, TransferDto transferData);
     void sendFraudAlertEmail(FraudAlertEvent event);
 }
