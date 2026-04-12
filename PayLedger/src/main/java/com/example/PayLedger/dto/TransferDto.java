@@ -13,4 +13,5 @@ public class TransferDto {
     private String transfer_from;
     private String transfer_to;
     private double amountToTransfer;
+    private String idempotencyKey;
 }

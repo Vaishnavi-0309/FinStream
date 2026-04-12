@@ -11,6 +11,9 @@ import com.example.PayLedger.repository.AccountRepository;
 import com.example.PayLedger.repository.TransactionRepository;
 import com.example.PayLedger.repository.UserRepository;
 import com.example.PayLedger.service.interf.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,9 +44,22 @@ public class FundTransferService implements FundTransferInterface {
 
     @Autowired
     private FraudDetectionService fraudDetectionService;
+
+    @Autowired
+    private IdempotencyService idempotencyService;
+
+    private static final Logger log = LoggerFactory.getLogger(FundTransferService.class);
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+
     // credit amount
     @Override
     public BankResponse creditAmount(CreditDebitRequest request) {
+        /*check in cache*/
+        BankResponse cached=checkIdempotency(request.getIdempotencyKey());
+        if(cached!=null)
+            return cached;
+
         boolean isAccountExists=userRepository.existsByAccountNumber(request.getAccountNumber());
 
         if(!isAccountExists){
@@ -74,8 +90,7 @@ public class FundTransferService implements FundTransferInterface {
                 LocalDateTime.now(),account);
 
         emailService.creditEmail(userToCredit, request);
-
-        return BankResponse.builder()
+        BankResponse response=BankResponse.builder()
                 .responseCode(AccountUtils.ACCOUNT_CREDITED_SUCCESS_CODE)
                 .responseMessage(AccountUtils.ACCOUNT_CREDITED_MESSAGE)
                 .accountDto(AccountDto.builder()
@@ -84,12 +99,19 @@ public class FundTransferService implements FundTransferInterface {
                         .balance(userToCredit.getAccountBalance())
                         .build())
                 .build();
+        /* save response in cache */
+        saveIdempotency(request.getIdempotencyKey(),response);
+        return response;
     }
 
 
     // debit amount
     @Override
     public BankResponse debitAmount(CreditDebitRequest request) {
+        BankResponse cached=checkIdempotency(request.getIdempotencyKey());
+        if(cached!=null)
+            return cached;
+
         boolean isAccountExists=userRepository.existsByAccountNumber(request.getAccountNumber());
         if(!isAccountExists){
             return BankResponse.builder()
@@ -128,7 +150,7 @@ public class FundTransferService implements FundTransferInterface {
 
         emailService.debitAmount(userToDebit, request);
 
-        return BankResponse.builder()
+        BankResponse response= BankResponse.builder()
                 .responseCode(AccountUtils.ACCOUNT_DEBIT_CODE)
                 .responseMessage(AccountUtils.ACCOUNT_DEBITED_MESSAGE)
                 .accountDto(AccountDto.builder()
@@ -137,12 +159,18 @@ public class FundTransferService implements FundTransferInterface {
                         .balance(userToDebit.getAccountBalance())
                         .build())
                 .build();
+        /* save response in cache */
+        saveIdempotency(request.getIdempotencyKey(),response);
+        return response;
     }
 
 
 
     // transfer from one account to another
     public BankResponse transfer(TransferDto transferData){
+        BankResponse cached=checkIdempotency(transferData.getIdempotencyKey());
+        if(cached!=null)
+            return cached;
         boolean isAccountExists1=userRepository.existsByAccountNumber(transferData.getTransfer_from());
         if(!isAccountExists1){
             return BankResponse.builder()
@@ -221,7 +249,7 @@ public class FundTransferService implements FundTransferInterface {
 
         emailService.transferEmail(fromUser, toUser, transferData);
 
-        return BankResponse.builder()
+        BankResponse response= BankResponse.builder()
                 .responseCode(AccountUtils.ACCOUNT_TRANSFER_CODE)
                 .responseMessage(AccountUtils.ACCOUNT_TRAN_MESSAGE)
                 .accountDto(AccountDto.builder()
@@ -231,6 +259,35 @@ public class FundTransferService implements FundTransferInterface {
                         .build())
                 .build();
 
+        /* save response in cache */
+        saveIdempotency(transferData.getIdempotencyKey(),response);
+        return response;
 
+
+    }
+
+    private BankResponse checkIdempotency(String idempotencyKey){
+        if(idempotencyKey !=null){
+            String cached=idempotencyService.getCache(idempotencyKey);
+            if(cached!=null){
+                log.info("Duplicate request detected. Returning cached response for key: {}",idempotencyKey);
+                try{
+                    return objectMapper.readValue(cached,BankResponse.class);
+                }catch(Exception e){
+                    log.error("Failed to deserialize cached response",e);
+                }
+            }
+        }
+        return null;
+    }
+
+    private void saveIdempotency(String idempotencyKey,BankResponse response){
+        if (idempotencyKey != null) {
+            try {
+                idempotencyService.saveCache(idempotencyKey, objectMapper.writeValueAsString(response));
+            } catch (Exception e) {
+                log.error("Failed to cache idempotency response", e);
+            }
+        }
     }
 }
