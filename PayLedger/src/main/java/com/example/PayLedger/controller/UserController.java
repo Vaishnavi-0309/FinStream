@@ -60,13 +60,17 @@ public class UserController {
 
     // credit account
     @PostMapping("credit")
-    public BankResponse creditAmount(@RequestBody CreditDebitRequest request){
+    public BankResponse creditAmount(@RequestHeader(value = "Idempotency-Key",required = false) String idempotencyKey
+            ,@RequestBody CreditDebitRequest request){
+        request.setIdempotencyKey(idempotencyKey);
         return fundTransferInterface.creditAmount(request);
     }
 
     // debit account
     @PostMapping("debit")
-    public BankResponse debitAmount(@RequestBody CreditDebitRequest request){
+    public BankResponse debitAmount(@RequestHeader(value = "Idempotency-Key",required = false) String idempotencyKey
+            ,@RequestBody CreditDebitRequest request){
+        request.setIdempotencyKey(idempotencyKey);
         return fundTransferInterface.debitAmount(request);
     }
 
@@ -84,17 +88,6 @@ public class UserController {
         return ResponseEntity.ok("Account deleted from the database");
     }
 
-    // balance check
-//    @GetMapping("{enquiryRequest}/balanceEnquiry")
-//    public EntityModel<BalanceResponse> balanceCheck(@PathVariable EnquiryRequest enquiryRequest){
-//        Double res= userService.balanceCheck(enquiryRequest);
-//        //WebMvcBuilder link = linkTo(methodOn(this.getClass()).balanceCheck(enquiryRequest));
-//        BalanceResponse balanceResponse = new BalanceResponse(res);
-//        EntityModel<BalanceResponse> entityModel = EntityModel.of(balanceResponse);
-//        entityModel.add(linkTo(methodOn(UserController.class).balanceCheck(enquiryRequest)).withRel("user"));
-//        return entityModel;
-//    }
-
     @GetMapping("{enquiryRequest}/balanceEnquiry")
     public Double balanceCheck(@PathVariable EnquiryRequest enquiryRequest){
         return userService.balanceCheck(enquiryRequest);
@@ -108,7 +101,9 @@ public class UserController {
 
     // transfer from one account to another account
     @PostMapping("transfer")
-    public BankResponse transfer(@RequestBody TransferDto transferDto){
+    public BankResponse transfer(@RequestHeader(value = "Idempotency-Key",required = false) String idempotencyKey
+            ,@RequestBody TransferDto transferDto){
+        transferDto.setIdempotencyKey(idempotencyKey);
         return  fundTransferInterface.transfer(transferDto);
     }
 
